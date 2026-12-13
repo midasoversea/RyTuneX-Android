@@ -42,7 +42,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.rayenghanmi.rytunex"
+        applicationId = "com.rayenghanmi.rytunex.optimized"
         minSdk = 26
         targetSdk = 36
         versionCode = 4

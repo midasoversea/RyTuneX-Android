@@ -155,7 +155,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            listOf(800L to "0.8s", 1200L to "1.2s", 2000L to "2.0s", 3000L to "3.0s").forEach { (interval, label) ->
+                            listOf(800L to "0.8s", 1200L to "1.2s", 2000L to "2.0s", 3000L to "3.0s", 5000L to "5.0s").forEach { (interval, label) ->
                                 val isSelected = SettingsManager.telemetryIntervalMs == interval
                                 FilterChip(
                                     selected = isSelected,

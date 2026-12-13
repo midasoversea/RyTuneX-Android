@@ -88,7 +88,20 @@ fun DashboardScreen(
     var isCalibrating by rememberSaveable { mutableStateOf(true) }
     var deviceInfo by remember { mutableStateOf(DeviceInfo()) }
 
-    val scoreReport = remember(deviceInfo, RyTuneXDeepEngine.cachedSystemState, UadDatabaseManager.cachedApps, isShizukuReady) {
+    // Recalculate the score only when an input that affects its result changes.
+    // CPU frequency and other live telemetry fields do not affect the score.
+    val scoreHealthBucket = deviceInfo.battery.healthPercent?.toInt()
+    val scoreHotTemperatureBucket = if (deviceInfo.battery.tempCelsius > 42f) deviceInfo.battery.tempCelsius.toInt() else 0
+    val scoreHighRamBucket = if (deviceInfo.memory.usedPercent > 85f) deviceInfo.memory.usedPercent.toInt() else 0
+    val scoreReport = remember(
+        scoreHealthBucket,
+        scoreHotTemperatureBucket,
+        scoreHighRamBucket,
+        deviceInfo.memory.totalRamBytes,
+        RyTuneXDeepEngine.cachedSystemState,
+        UadDatabaseManager.cachedApps,
+        isShizukuReady
+    ) {
         OptimizationScoreEngine.calculateScore(
             deviceInfo = deviceInfo,
             systemState = RyTuneXDeepEngine.cachedSystemState,
@@ -151,9 +164,8 @@ fun DashboardScreen(
         if (RyTuneXDeepEngine.cachedSystemState == null) {
             RyTuneXDeepEngine.readCurrentSystemState(forceRefresh = false)
         }
-        if (deviceInfo.memory.totalRamBytes == 0L) {
-            deviceInfo = AdaptiveDeviceInspector.inspectFullDevice(context, isShizukuReady)
-        }
+        // The telemetry effect owns the initial hardware inspection. Keeping a second
+        // inspection here caused two full probes to overlap when Dashboard first opened.
         if (UadDatabaseManager.isScanning && (UadDatabaseManager.cachedApps?.isEmpty() != false)) {
             val probeStart = System.currentTimeMillis()
             while (UadDatabaseManager.isScanning && (UadDatabaseManager.cachedApps?.isEmpty() != false) && System.currentTimeMillis() - probeStart < 1200L) {

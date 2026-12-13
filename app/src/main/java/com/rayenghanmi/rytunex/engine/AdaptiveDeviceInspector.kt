@@ -19,6 +19,9 @@ object AdaptiveDeviceInspector {
     private var prevTotalCpuTime = 0L
     private var prevIdleCpuTime = 0L
     private var lastCpuUsage = 0f
+    private var cachedCpuFrequencyGhz = 0f
+    private var lastCpuFrequencyReadAt = 0L
+    private const val CPU_FREQUENCY_CACHE_MS = 5_000L
 
     // Static specs cached across telemetry ticks
     private var cachedSocInfo: SocInfo? = null
@@ -68,11 +71,11 @@ object AdaptiveDeviceInspector {
         }
 
         val memory = inspectMemory(context)
-        if (isShizukuReady) {
-            try {
-                BatteryHealthManager.refreshHardwareMetrics()
-            } catch (_: Exception) {}
-        }
+        if (isShizukuReady) {
+            try {
+                BatteryHealthManager.refreshHardwareMetrics()
+            } catch (_: Exception) {}
+        }
         val battery = inspectBattery(context, isShizukuReady)
         val thermal = inspectThermal(context)
         val currentRefreshRate = readCurrentRefreshRate(context, baseDisplay.currentRefreshRate)
@@ -334,6 +337,7 @@ object AdaptiveDeviceInspector {
     private fun calculateSysfsCpuLoad(): Float {
         var totalLoad = 0f
         var countedCores = 0
+        var maxCurrentKhz = 0L
         val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
 
         for (i in 0 until cores) {
@@ -344,11 +348,18 @@ object AdaptiveDeviceInspector {
             val maxFreq = readFrequencyKhz("/sys/devices/system/cpu/cpu$i/cpufreq/scaling_max_freq")
                 ?: readFrequencyKhz("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq")
 
+            if (curFreq != null) maxCurrentKhz = maxOf(maxCurrentKhz, curFreq)
             if (curFreq != null && minFreq != null && maxFreq != null && maxFreq > minFreq) {
                 val coreLoad = ((curFreq - minFreq).toFloat() / (maxFreq - minFreq).toFloat()).coerceIn(0f, 1f)
                 totalLoad += coreLoad
                 countedCores++
             }
+        }
+
+        // Reuse frequencies already read by this fallback instead of scanning all cores again.
+        if (maxCurrentKhz > 0L) {
+            cachedCpuFrequencyGhz = maxCurrentKhz / 1_000_000f
+            lastCpuFrequencyReadAt = System.currentTimeMillis()
         }
 
         return if (countedCores > 0) {
@@ -386,6 +397,11 @@ object AdaptiveDeviceInspector {
     }
 
     private fun readCurrentCpuFrequencyGhz(): Float {
+        val now = System.currentTimeMillis()
+        if (cachedCpuFrequencyGhz > 0f && now - lastCpuFrequencyReadAt < CPU_FREQUENCY_CACHE_MS) {
+            return cachedCpuFrequencyGhz
+        }
+
         var maxGhz = 0f
         val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
         for (i in 0 until cores) {
@@ -393,11 +409,12 @@ object AdaptiveDeviceInspector {
                 ?: readFrequencyKhz("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_cur_freq")
             if (khz != null && khz > 0) {
                 val ghz = khz / 1_000_000f
-                if (ghz > maxGhz) {
-                    maxGhz = ghz
-                }
+                if (ghz > maxGhz) maxGhz = ghz
             }
         }
+
+        cachedCpuFrequencyGhz = maxGhz
+        lastCpuFrequencyReadAt = now
         return maxGhz
     }
 

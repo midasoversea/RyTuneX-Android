@@ -80,7 +80,7 @@ object SettingsManager {
     var telemetryEnabled by mutableStateOf(true)
         private set
 
-    var telemetryIntervalMs by mutableLongStateOf(1200L)
+    var telemetryIntervalMs by mutableLongStateOf(3000L)
         private set
 
     var isFahrenheit by mutableStateOf(false)
@@ -112,7 +112,7 @@ object SettingsManager {
         useDynamicColor = (accentColor == AccentColor.Dynamic)
 
         telemetryEnabled = prefs.getBoolean(KEY_TELEMETRY_ENABLED, true)
-        telemetryIntervalMs = prefs.getLong(KEY_TELEMETRY_INTERVAL, 1200L)
+        telemetryIntervalMs = prefs.getLong(KEY_TELEMETRY_INTERVAL, 3000L)
         isFahrenheit = prefs.getBoolean(KEY_FAHRENHEIT, false)
 
         val actionStr = prefs.getString(KEY_DEBLOAT_ACTION, DebloatAction.FREEZE.name) ?: DebloatAction.FREEZE.name
