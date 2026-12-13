@@ -59,8 +59,13 @@ fun RyTuneXApp(
         mutableStateOf("=== RyTuneX Engine Initialized ===\n")
     }
 
-    // Pre-compose all tabs and keep them alive for instant switching
-    val preloadedScreens = remember { mutableStateListOf(*Screen.entries.toTypedArray()) }
+    // Compose Dashboard immediately; initialize other tabs on first visit and keep
+    // them alive afterwards so their UI state is preserved during navigation.
+    val preloadedScreens = remember { mutableStateListOf(Screen.DASHBOARD) }
+    fun navigateTo(screen: Screen) {
+        if (!preloadedScreens.contains(screen)) preloadedScreens.add(screen)
+        currentScreen = screen
+    }
 
     val context = LocalContext.current
 
@@ -137,8 +142,8 @@ fun RyTuneXApp(
                         Screen.DASHBOARD -> DashboardScreen(
                             isShizukuReady = isShizukuReady,
                             onRequestAuth = onRequestShizuku,
-                            onNavigateToDebloat = { currentScreen = Screen.DEBLOAT },
-                            onNavigateToOptimizations = { currentScreen = Screen.OPTIMIZATIONS },
+                            onNavigateToDebloat = { navigateTo(Screen.DEBLOAT) },
+                            onNavigateToOptimizations = { navigateTo(Screen.OPTIMIZATIONS) },
                             onLogUpdate = { log -> consoleLog += "\n$log" },
                             isScreenVisible = isCurrent
                         )
@@ -316,10 +321,7 @@ fun RyTuneXApp(
                                     interactionSource = interactionSource,
                                     indication = null,
                                     onClick = {
-                                        if (!preloadedScreens.contains(screen)) {
-                                            preloadedScreens.add(screen)
-                                        }
-                                        currentScreen = screen
+                                        navigateTo(screen)
                                     }
                                 ),
                             contentAlignment = Alignment.Center
