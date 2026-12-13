@@ -151,9 +151,8 @@ fun DashboardScreen(
         if (RyTuneXDeepEngine.cachedSystemState == null) {
             RyTuneXDeepEngine.readCurrentSystemState(forceRefresh = false)
         }
-        if (deviceInfo.memory.totalRamBytes == 0L) {
-            deviceInfo = AdaptiveDeviceInspector.inspectFullDevice(context, isShizukuReady)
-        }
+        // The telemetry effect owns the initial hardware inspection. Keeping a second
+        // inspection here caused two full probes to overlap when Dashboard first opened.
         if (UadDatabaseManager.isScanning && (UadDatabaseManager.cachedApps?.isEmpty() != false)) {
             val probeStart = System.currentTimeMillis()
             while (UadDatabaseManager.isScanning && (UadDatabaseManager.cachedApps?.isEmpty() != false) && System.currentTimeMillis() - probeStart < 1200L) {
