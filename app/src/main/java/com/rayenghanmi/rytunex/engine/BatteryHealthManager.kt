@@ -262,7 +262,7 @@ object BatteryHealthManager {
 
     suspend fun refreshHardwareMetrics(force: Boolean = false): Unit = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        if (!force && now - lastShellQueryTime < 4000L) return@withContext
+        if (!force && now - lastShellQueryTime < 15000L) return@withContext
         lastShellQueryTime = now
 
         try {
